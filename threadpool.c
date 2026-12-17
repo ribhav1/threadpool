@@ -45,12 +45,16 @@ bool threadpool_init(threadpool_t *pool, int num_threads)
     return true;
 }
 
-bool threadpool_add_task(threadpool_t *pool, task_t task)
+bool threadpool_add_task(threadpool_t *pool, void *(*func)(void *), void *args)
 {
-    if (pool == NULL)
+    if (pool == NULL || func == NULL)
     {
         return false;
     }
+
+    task_t task;
+    task.func = func;
+    task.args = args;
 
     // add task to queue and signal waiting threads to execute it
     pthread_mutex_lock(&pool->pool_lock);

@@ -29,7 +29,7 @@ struct threadpool
 };
 
 bool threadpool_init(threadpool_t *pool, int num_threads);
-bool threadpool_add_task(threadpool_t *pool, task_t task);
+bool threadpool_add_task(threadpool_t *pool, void *(*func)(void *), void *args);
 bool threadpool_shutdown(threadpool_t *pool);
 
 void *threadpool_worker(void *args);
