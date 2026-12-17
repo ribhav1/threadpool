@@ -8,7 +8,10 @@ bool threadpool_init(threadpool_t *pool, int num_threads)
     }
 
     queue_t task_queue;
-    queue_init(&task_queue, num_threads);
+    if (!queue_init(&task_queue, num_threads))
+    {
+        return false;
+    }
 
     pool->tasks = task_queue;
     pool->thread_count = num_threads;
@@ -16,7 +19,14 @@ bool threadpool_init(threadpool_t *pool, int num_threads)
 
     pool->threads = malloc(num_threads * sizeof(pthread_t));
     pool->thread_contexts = malloc(num_threads * sizeof(pthread_ctxt_t));
-    
+    if (pool->threads == NULL || pool->thread_contexts == NULL)
+    {
+        free(pool->threads);
+        free(pool->thread_contexts);
+        free(pool->tasks.tasks);
+        return false;
+    }
+
     // initialize mutex and condition variable (already created when threadpool_t pool struct was created)
     // important to do so that mutex and condition variable don't stop existing when this function exits
     pthread_mutex_init(&pool->pool_lock, NULL);
@@ -68,7 +78,7 @@ bool threadpool_shutdown(threadpool_t *pool)
     // set state as shutdown
     pthread_mutex_lock(&pool->pool_lock);
     pool->state = POOL_SHUTDOWN;
-    pthread_cond_broadcast(&pool->sleep_cond); // tell all threads to exit
+    pthread_cond_broadcast(&pool->sleep_cond); // signal all threads to wake up, finish tasks, and exit
     pthread_mutex_unlock(&pool->pool_lock);
 
     // wait for all threads to exit
@@ -84,6 +94,7 @@ bool threadpool_shutdown(threadpool_t *pool)
     // free all resources used by threadpool
     free(pool->threads);
     free(pool->thread_contexts);
+    free(pool->tasks.tasks);
 
     return true;
 }
@@ -109,7 +120,7 @@ void *threadpool_worker(void *args)
         }
 
         // check if pool is still active; if not active, exit
-        if (pool->state == POOL_SHUTDOWN)
+        if (pool->state == POOL_SHUTDOWN && queue_isempty(&pool->tasks))
         {
             pthread_mutex_unlock(pool_lock);
             return NULL;
