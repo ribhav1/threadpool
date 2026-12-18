@@ -1,4 +1,4 @@
 all:
-	gcc -o threadpool main.c ../threadpool/threadpool.c ../queue/queue.c
+	gcc -o threadpool ../queue/queue.c ../threadpool/threadpool.c benchmark.c main.c 
 test: all
 	./threadpool
