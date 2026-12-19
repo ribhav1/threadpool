@@ -1,3 +1,4 @@
 /benchmark/threadpool
 *.exe
 *.o
+results.txt
