@@ -86,7 +86,7 @@ double sequential_time(int task_count, void*(*task)(void*), void *args[])
 }
 
 // reusable benchmarking function
-void run_benchmark(int task_count, int iterations, int pool_thread_count, int trial)
+void run_benchmark(int task_count, int iterations, int pool_thread_count, int trial, int outfile_fd)
 {
     // have each task perform a slightly different computation and store result 
     benchmark_task_t tasks[task_count];
